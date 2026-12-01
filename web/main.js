@@ -668,7 +668,7 @@ class ScreenApp {
     }
     UsbReset.tick(this, "ready");
     const info = await this.mr.call("printer.info");
-    this.printerName =info.hostname && info.hostname !== "localhost" ? info.hostname : "Printer";
+    this.printerName = info.hostname && info.hostname !== "localhost" ? info.hostname : "Printer";
     const list = await this.mr.call("printer.objects.list");
     const cfg = await this.mr.call("printer.objects.query", { objects: { configfile: ["config"] } });
     this.printer.reset();

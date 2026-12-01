@@ -60,7 +60,7 @@ const UsbReset = {
         say(`Reconnect USB failed (${serial}). ${why}.${hint}`, 3);
         return;
       }
-      ErrorLog.add("usb", `USB reconnected (${serial.split("/").pop()}, port ${r.port})${auto ? `, auto try ${this.tries}` : ""}`);
+      ErrorLog.add("usb", `USB reconnected (${serial.split("/").pop()}, port ${r.port}, answer ${r.body.trim().slice(0, 80)})${auto ? `, auto try ${this.tries}` : ""}`);
       await new Promise((res) => setTimeout(res, this.SETTLE_MS));
       await app.mr.call("printer.firmware_restart").catch(() => {});
       app.popup("USB reconnected, restarting firmware", 1);
