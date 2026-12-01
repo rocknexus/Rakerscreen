@@ -581,3 +581,14 @@ body.kb-open .dialog-body .desc { font-size: .85em; }
 .btn.stacked { animation: stackedFlash .35s ease-out; }
 .pos-entry .pos-req { display: block; font-size: .75em; opacity: .7; }
 .btn.holding { box-shadow: inset 0 0 0 .2em var(--text); }
+
+/* Move map */
+.move-side { display: flex; flex-direction: column; gap: .3em; min-height: 0; }
+.move-side > .btn { flex: 1; min-height: 0; justify-content: center; }
+.mm { display: flex; flex-direction: column; gap: .4em; padding: .4em; box-sizing: border-box; min-height: 0; }
+.mm-map { flex: 1; position: relative; min-height: 120px; overflow: hidden; }
+.mm-canvas { position: absolute; left: 0; top: 0; touch-action: none; }
+.mm-bar { display: flex; gap: .4em; align-items: stretch; }
+.mm-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; font-size: .85em; font-variant-numeric: tabular-nums; }
+.mm-target { color: #ffb000; }
+.mm-bar > .btn { flex: 0 0 auto; min-height: 3.8em; min-width: 5em; padding: 0 .9em; }

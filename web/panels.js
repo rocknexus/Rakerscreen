@@ -221,6 +221,8 @@ Panels.move = class extends Panel {
     };
     for (const k of ["x+", "x-", "y+", "y-", "z+", "z-"]) this.holdToMove(this.b[k], k[0].toUpperCase(), k[1]);
     this.adjust = Button("settings", null, "color2", { side: true, onclick: () => app.showPanel("move_options") });
+    this.mapBtn = Button("bed-level", "Map", "color1", { side: true, lines: 1, onclick: () => app.showPanel("move_map") });
+    this.side = el("div", { class: "move-side" }, this.mapBtn, this.adjust);
     this.pos = {};
     // tap a coordinate to type a position to move to (Rakerscreen extra)
     for (const a of ["x", "y", "z"]) {
@@ -236,13 +238,13 @@ Panels.move = class extends Panel {
     if (Settings.get("invert_z")) [zm, zp] = [zp, zm];
     const b = this.b;
     const items = this.vertical
-      ? [{ w: b["x-"], x: 0, y: 1 }, { w: b["x+"], x: 2, y: 1 }, { w: b["y-"], x: 1, y: 1 }, { w: b["y+"], x: 1, y: 0 }, { w: b[zm], x: 0, y: 2 }, { w: b[zp], x: 2, y: 2 }, { w: this.adjust, x: 1, y: 2 }]
+      ? [{ w: b["x-"], x: 0, y: 1 }, { w: b["x+"], x: 2, y: 1 }, { w: b["y-"], x: 1, y: 1 }, { w: b["y+"], x: 1, y: 0 }, { w: b[zm], x: 0, y: 2 }, { w: b[zp], x: 2, y: 2 }, { w: this.side, x: 1, y: 2 }]
       : [{ w: b["x-"], x: 0, y: 1 }, { w: b["x+"], x: 2, y: 1 }, { w: b["y-"], x: 1, y: 1 }, { w: b["y+"], x: 1, y: 0 }, { w: b[zm], x: 3, y: 1 }, { w: b[zp], x: 3, y: 0 }];
     items.push({ w: b.home, x: 0, y: 0 }, { w: b.motors_off, x: 2, y: 0 });
     const grid = Grid(this.vertical ? 3 : 4, this.vertical ? 3 : 2, items);
     const tr = ToggleRow(this.distances, this.distance, (v) => (this.distance = v));
     const bottomItems = [{ w: this.pos.x, x: 0, y: 0 }, { w: this.pos.y, x: 1, y: 0 }, { w: this.pos.z, x: 2, y: 0 }, { w: el("div", { class: "label" }, "Move Distance (mm)"), x: 0, y: 1, cw: 3 }];
-    if (!this.vertical) bottomItems.push({ w: this.adjust, x: 3, y: 0, ch: 2 });
+    if (!this.vertical) bottomItems.push({ w: this.side, x: 3, y: 0, ch: 2 });
     const bottom = Grid(this.vertical ? 3 : 4, 2, bottomItems);
     for (const k of ["x", "y", "z"]) this.pos[k].style.margin = "0";
     this.adjust.style.justifyContent = "center";
