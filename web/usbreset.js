@@ -40,6 +40,17 @@ const UsbReset = {
       .catch((e) => ({ port: 0, code: 0, body: e.message || String(e) }));
   },
 
+  /** A 2xx answer is a success unless its body says otherwise: JSON with ok/success false or an "error" field,
+   *  or plain text starting with error/fail. (KlipPocket's exact answer isn't documented; an empty or HTML page is fine.) */
+  saysFailed(body) {
+    const t = String(body || "").trim();
+    try {
+      const j = JSON.parse(t);
+      if (j && typeof j === "object") return j.ok === false || j.success === false || !!j.error;
+    } catch (e) { /* not JSON */ }
+    return /^(error|fail)/i.test(t);
+  },
+
   /** Reconnect the board's USB, then firmware-restart Klipper. auto: started by the timeout, not a tap. */
   async run(app, auto) {
     if (this.busy) return;
@@ -52,11 +63,12 @@ const UsbReset = {
       app.popup(`${auto ? "Klipper didn't come up: r" : "R"}econnecting USB...`, 1);
       const r = await this.request(app, serial);
       if (!r.port) { say(`Reconnect USB: KlipPocket's web service didn't answer (${r.body}). Is KlipPocket running on this phone?`, 3); return; }
-      if (r.code !== 200 || !/ok/.test(r.body)) {
-        say(`Reconnect USB: KlipPocket answered ${r.code} ${r.body ? `"${r.body.slice(0, 80)}"` : "(empty)"} on port ${r.port}`, 3);
+      const quoted = r.body.trim() ? `"${r.body.trim().slice(0, 80)}"` : "(empty)";
+      if (r.code < 200 || r.code > 299 || this.saysFailed(r.body)) {
+        say(`Reconnect USB failed: KlipPocket answered HTTP ${r.code} ${quoted} on port ${r.port}`, 3);
         return;
       }
-      ErrorLog.add("usb", `USB reconnected (${serial.split("/").pop()}, port ${r.port})${auto ? `, auto try ${this.tries}` : ""}`);
+      ErrorLog.add("usb", `USB reconnected (${serial.split("/").pop()}, port ${r.port}, answer ${quoted})${auto ? `, auto try ${this.tries}` : ""}`);
       await new Promise((res) => setTimeout(res, this.SETTLE_MS));
       await app.mr.call("printer.firmware_restart").catch(() => {});
       app.popup("USB reconnected, restarting firmware", 1);

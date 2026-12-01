@@ -2,7 +2,7 @@
    title bar), dialogs and popups. Mirrors KlipperScreen screen.py + panels/base_panel.py. */
 "use strict";
 
-const VERSION = "0.4.22-dev";
+const VERSION = "0.4.23-dev";
 
 // Menus translated from KlipperScreen config/main_menu.conf, print_menu.conf, move_menu.conf.
 // Only panels that Rakerscreen implements are listed.
@@ -668,7 +668,7 @@ class ScreenApp {
     }
     UsbReset.tick(this, "ready");
     const info = await this.mr.call("printer.info");
-    this.printerName =info.hostname && info.hostname !== "localhost" ? info.hostname : "Printer";
+    this.printerName = info.hostname && info.hostname !== "localhost" ? info.hostname : "Printer";
     const list = await this.mr.call("printer.objects.list");
     const cfg = await this.mr.call("printer.objects.query", { objects: { configfile: ["config"] } });
     this.printer.reset();
