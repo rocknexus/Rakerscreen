@@ -51,9 +51,13 @@ const UsbReset = {
       if (!serial) { say("Reconnect USB: no [mcu] serial path in Klipper's config yet", 3); return; }
       app.popup(`${auto ? "Klipper didn't come up: r" : "R"}econnecting USB...`, 1);
       const r = await this.request(app, serial);
-      if (!r.port) { say(`Reconnect USB: KlipPocket's web service didn't answer (${r.body}). Is KlipPocket running on this phone?`, 3); return; }
-      if (r.code !== 200 || !/ok/.test(r.body)) {
-        say(`Reconnect USB: KlipPocket answered ${r.code} ${r.body ? `"${r.body.slice(0, 80)}"` : "(empty)"} on port ${r.port}`, 3);
+      if (!r.port || r.code !== 200 || !/"ok"/.test(r.body)) {
+        // r.body lists what each port said, e.g. "4408: HTTP 200 (empty); 4409: refused"
+        const why = r.port ? `port ${r.port}: HTTP ${r.code} "${(r.body || "").slice(0, 100)}"` : r.body;
+        const hint = /\(empty\)/.test(why) ? " An empty answer means KlipPocket refused it: the request must come from this phone, with the [mcu] serial path."
+          : /<|html/i.test(why) ? " A web page came back: that port isn't KlipPocket's web service, or this KlipPocket has no USB reset."
+          : /refused/.test(why) ? " Nothing is listening: is KlipPocket running on this phone, with its web front end on?" : "";
+        say(`Reconnect USB failed (${serial}). ${why}.${hint}`, 3);
         return;
       }
       ErrorLog.add("usb", `USB reconnected (${serial.split("/").pop()}, port ${r.port})${auto ? `, auto try ${this.tries}` : ""}`);

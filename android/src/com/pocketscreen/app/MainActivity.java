@@ -450,8 +450,15 @@ public class MainActivity extends Activity {
                                 while ((n = in.read(b)) > 0 && sb.length() < 4096) sb.append(new String(b, 0, n, "UTF-8"));
                             }
                         }
-                        js("window.__psusb && __psusb(" + id + "," + port + "," + code + "," + JSONObject.quote(sb.toString()) + ")");
-                        return;
+                        String body = sb.toString();
+                        if (code == 200 && body.contains("\"ok\"")) {
+                            js("window.__psusb && __psusb(" + id + "," + port + "," + code + "," + JSONObject.quote(body) + ")");
+                            return;
+                        }
+                        // something else answered on this port (a web page, an empty refusal): try the other one too
+                        String b = body.trim().replaceAll("\\s+", " ");
+                        err += (err.isEmpty() ? "" : "; ") + port + ": HTTP " + code + " "
+                                + (b.isEmpty() ? "(empty)" : "\"" + (b.length() > 100 ? b.substring(0, 100) + "..." : b) + "\"");
                     } catch (java.net.ConnectException e) {
                         err += (err.isEmpty() ? "" : "; ") + port + ": refused";
                     } catch (Exception e) {
