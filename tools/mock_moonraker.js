@@ -49,7 +49,7 @@ for (const m of EXTRA_MACROS) {
 
 const S = {
   webhooks: { state: "ready", state_message: "Printer is ready" },
-  configfile: { config, warnings: [], save_config_pending: false },
+  configfile: { config, settings: { mcu: { serial: "/data/user/0/com.brozinga.klippocket/files/serial/403_6001", baud: 250000 } }, warnings: [], save_config_pending: false },
   gcode_move: { extrude_factor: 1, speed_factor: 1, speed: 1500, homing_origin: [0, 0, 0, 0], gcode_position: [0, 0, 0, 0], absolute_coordinates: true },
   toolhead: { homed_axes: "", extruder: "extruder", max_accel: 3000, max_velocity: 300, square_corner_velocity: 5, minimum_cruise_ratio: 0.5, position: [0, 0, 0, 0], axis_minimum: [0, 0, -2, 0], axis_maximum: [235, 235, 250, 0], print_time: 0, estimated_print_time: 0 },
   print_stats: { state: "standby", filename: "", print_duration: 0, total_duration: 0, filament_used: 0, message: "", info: { total_layer: null, current_layer: null } },
@@ -221,7 +221,17 @@ function gcodeQueued(script) {
   return job;
 }
 
+// KlipPocket's stuck USB: GET /__mcu_stuck makes Klipper lose the board (startup, then an error after 90 s, like
+// klippy's connect loop); restarts stay stuck until /beam/arduino_reset reconnects the USB.
+let mcuStuck = false, stuckTimer = null;
+function stuck() {
+  set("webhooks", { state: "startup", state_message: "Startup... (mcu 'mcu': Timeout on connect)" });
+  broadcast("notify_klippy_disconnected", []);
+  clearTimeout(stuckTimer);
+  stuckTimer = setTimeout(() => { if (mcuStuck) set("webhooks", { state: "error", state_message: "mcu 'mcu': Unable to connect" }); }, 90000);
+}
 function restart() {
+  if (mcuStuck) { stuck(); return; }
   set("webhooks", { state: "startup", state_message: "Klipper restarting" });
   broadcast("notify_klippy_disconnected", []);
   setTimeout(() => {
@@ -519,6 +529,13 @@ try { fs.watch(path.join(__dirname, "annotate.js"), bump); } catch (e) { /* igno
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split("?")[0]);
   if (url === "/__notes") { notesApi(req, res); return; }
+  if (url === "/__mcu_stuck") { mcuStuck = true; stuck(); res.writeHead(200, { "Content-Type": "text/plain" }); res.end("MCU stuck\n"); return; }
+  if (url === "/beam/arduino_reset") {
+    const serial = new URL(req.url, "http://x").searchParams.get("serial") || "";
+    console.log(`arduino_reset serial=${serial}`);
+    if (serial) { mcuStuck = false; clearTimeout(stuckTimer); }
+    res.writeHead(200, { "Content-Type": "text/html" }); res.end(serial ? "{\"ok\": true}" : ""); return;
+  }
   const logFile = url.match(/^\/server\/files\/logs\/([A-Za-z0-9_.-]+)$/);
   if (logFile && logFileText(logFile[1]) !== null) {
     // made-up log text, with Range support like Moonraker's file handler

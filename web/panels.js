@@ -35,6 +35,7 @@ Panels.splash_screen = class extends Panel {
       this.actions.append(
         Button("refresh", "Klipper Restart", "color1", { onclick: () => this.mr.call("printer.restart").catch(() => {}) }),
         Button("refresh", "Firmware Restart", "color2", { onclick: () => this.mr.call("printer.firmware_restart").catch(() => {}) }),
+        Button("network", UsbReset.busy ? "Reconnecting..." : "Reconnect USB", "color4", { onclick: () => UsbReset.run(this.app, false) }),
       );
     }
     this.actions.append(Button("settings", "Menu", "color4", { onclick: () => this.app.showPanel("settings") }));
@@ -2114,6 +2115,7 @@ Panels.system = class extends Panel {
     this.el.append(this.info, el("div", { class: "sortbar" },
       Button("refresh", "Klipper Restart", "color1", { side: true, lines: 1, onclick: () => this.mr.call("printer.restart").catch(() => {}) }),
       Button("refresh", "Firmware Restart", "color2", { side: true, lines: 1, onclick: () => this.mr.call("printer.firmware_restart").catch(() => {}) }),
+      Button("network", "Reconnect USB", "color4", { side: true, lines: 1, onclick: () => UsbReset.run(app, false) }),
       Button("refresh", "Moonraker Restart", "color3", { side: true, lines: 1, onclick: () => this.mr.call("server.restart").catch(() => {}) }),
       Button("warning", "Error Report", "color4", { side: true, lines: 1, onclick: () => app.shareReport() }),
       Button("refresh", "Check for Updates", "color1", { side: true, lines: 1, onclick: () => app.updater.check(true) })));
@@ -2279,6 +2281,9 @@ const KS_OPTIONS = [
   { key: "screensaver_blackout", cat: "Display", name: "Screensaver Black-out", type: "dropdown", extra: true,
     tip: "Turns an animated screensaver into a black screen after this long (and dims the backlight with Screen DPMS)",
     options: [["0", "Never"], ["300", "5 minutes"], ["900", "15 minutes"], ["1800", "30 minutes"], ["3600", "1 hour"], ["7200", "2 hours"]] },
+  { key: "usb_reconnect_after", cat: "Behaviour", name: "Auto USB reconnect", type: "dropdown",
+    tip: "KlipPocket: when Klipper hasn't connected to the board for this long, reconnect the USB and restart the firmware (3 tries in a row)",
+    options: [["0", "Off"], ["20", "20 seconds"], ["30", "30 seconds"], ["45", "45 seconds"], ["60", "1 minute"], ["120", "2 minutes"]] },
   { key: "lock_password", cat: "Behaviour", name: "Lock Password", type: "entry", password: true, extra: true,
     tip: "Asked when unlocking the Lock screen. Empty: tap to unlock" },
   { key: "enable_addons", cat: "Others", name: "Enable Add-ons", type: "binary", disabled: true,
