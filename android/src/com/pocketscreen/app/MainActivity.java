@@ -42,7 +42,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLEncoder;
 import java.util.regex.Pattern;
 
 /**
@@ -153,9 +152,7 @@ public class MainActivity extends Activity {
     static final Pattern REPO = Pattern.compile("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$");
     static final Pattern HOST = Pattern.compile("^[A-Za-z0-9.-]{1,253}$|^\\[[0-9A-Fa-f:]+\\]$");
     // any file name in Moonraker's logs folder, rotated ones too (klippy.log.2026-11-18, moonraker.log.1, crowsnest.log)
-    /** klippy's [mcu] serial path, as KlipPocket's arduino_reset takes it (an absolute path, no "..") */
-    static final Pattern SERIAL = Pattern.compile("^/(?!.*\\.\\.)[A-Za-z0-9_./-]{1,255}$");
-    static final Pattern LOGNAME =Pattern.compile("^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$");
+    static final Pattern LOGNAME = Pattern.compile("^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$");
     static final Pattern CFGNAME =Pattern.compile("^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}\\.cfg$");
     private BroadcastReceiver installReceiver;
 
@@ -419,53 +416,6 @@ public class MainActivity extends Activity {
                 } catch (Exception e) {
                     js("window.__pslog && __pslog(" + id + ",0," + JSONObject.quote(describe(e)) + ")");
                 } finally { if (c != null) c.disconnect(); }
-            }).start();
-        }
-
-        /** KlipPocket's USB reconnect: GET /beam/arduino_reset?serial=<klippy's serial path> on its web service
-         *  (127.0.0.1, on the selected front end's port: Fluidd 4408, Mainsail 4409, Voyager 4410; it only answers requests from this phone). KlipPocket then
-         *  closes the board's USB port and opens it again (FTDI reset, DTR). To window.__psusb(id, port, httpCode, body);
-         *  port 0 when neither port answered, with the error as body. */
-        @JavascriptInterface
-        public void usbReset(final int id, final String serial) {
-            if (serial == null || !SERIAL.matcher(serial).matches()) {
-                js("window.__psusb && __psusb(" + id + ",0,0," + JSONObject.quote("Invalid serial path \"" + serial + "\"") + ")");
-                return;
-            }
-            new Thread(() -> {
-                String err = "";
-                for (int port : new int[] { 4408, 4409, 4410 }) {
-                    HttpURLConnection c = null;
-                    try {
-                        c = (HttpURLConnection) new URL("http://127.0.0.1:" + port + "/beam/arduino_reset?serial="
-                                + URLEncoder.encode(serial, "UTF-8")).openConnection();
-                        c.setConnectTimeout(3000);
-                        c.setReadTimeout(8000);
-                        int code = c.getResponseCode();
-                        StringBuilder sb = new StringBuilder();
-                        try (InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream()) {
-                            if (in != null) {
-                                byte[] b = new byte[4096];
-                                int n;
-                                while ((n = in.read(b)) > 0 && sb.length() < 4096) sb.append(new String(b, 0, n, "UTF-8"));
-                            }
-                        }
-                        String body = sb.toString();
-                        if (code == 200 && body.contains("\"ok\"")) {
-                            js("window.__psusb && __psusb(" + id + "," + port + "," + code + "," + JSONObject.quote(body) + ")");
-                            return;
-                        }
-                        // something else answered on this port (a web page, an empty refusal): try the other one too
-                        String b = body.trim().replaceAll("\\s+", " ");
-                        err += (err.isEmpty() ? "" : "; ") + port + ": HTTP " + code + " "
-                                + (b.isEmpty() ? "(empty)" : "\"" + (b.length() > 100 ? b.substring(0, 100) + "..." : b) + "\"");
-                    } catch (java.net.ConnectException e) {
-                        err += (err.isEmpty() ? "" : "; ") + port + ": refused";
-                    } catch (Exception e) {
-                        err += (err.isEmpty() ? "" : "; ") + port + ": " + describe(e);
-                    } finally { if (c != null) c.disconnect(); }
-                }
-                js("window.__psusb && __psusb(" + id + ",0,0," + JSONObject.quote(err) + ")");
             }).start();
         }
 

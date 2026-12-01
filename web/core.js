@@ -192,8 +192,6 @@ const Settings = {
     show_heater_power: false,
     job_complete_timeout: 0,
     job_error_timeout: 0,
-    usb_reconnect_after: "30", // seconds Klipper may fail to reach the board before Reconnect USB runs by itself (usbreset.js); "0" = off
-    usb_serial_path: "",       // [mcu] serial last read from Klipper's config, for when Klipper can't answer
     graph_hidden: {},
     preheat: {
       PLA: { bed: 60, extruder: 195 },
