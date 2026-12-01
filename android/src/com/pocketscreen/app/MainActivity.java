@@ -423,7 +423,7 @@ public class MainActivity extends Activity {
         }
 
         /** KlipPocket's USB reconnect: GET /beam/arduino_reset?serial=<klippy's serial path> on its web service
-         *  (127.0.0.1, the Fluidd 4408 or Mainsail 4409 port; it only answers requests from this phone). KlipPocket then
+         *  (127.0.0.1, on the selected front end's port: Fluidd 4408, Mainsail 4409, Voyager 4410; it only answers requests from this phone). KlipPocket then
          *  closes the board's USB port and opens it again (FTDI reset, DTR). To window.__psusb(id, port, httpCode, body);
          *  port 0 when neither port answered, with the error as body. */
         @JavascriptInterface
@@ -434,7 +434,7 @@ public class MainActivity extends Activity {
             }
             new Thread(() -> {
                 String err = "";
-                for (int port : new int[] { 4408, 4409 }) {
+                for (int port : new int[] { 4408, 4409, 4410 }) {
                     HttpURLConnection c = null;
                     try {
                         c = (HttpURLConnection) new URL("http://127.0.0.1:" + port + "/beam/arduino_reset?serial="
